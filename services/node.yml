@@ -33,7 +33,9 @@ services:
       - 8030
       - 8040
     depends_on:
-      - postgres-node
+      postgres-node:
+        condition: service_healthy
+        restart: true
     environment:
       node_role: index-node
       node_id: index_node
@@ -73,6 +75,12 @@ services:
     volumes:
       - db-socket:/var/run/postgresql
       - node-config:/root/node-config/
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8030"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10m
     restart: unless-stopped
     logging: *default-logging
 
@@ -90,7 +98,9 @@ services:
       - 8030
       - 8040
     depends_on:
-      - postgres-node
+      postgres-node:
+        condition: service_healthy
+        restart: true
     environment:
       node_role: query-node
       node_id: query_node
@@ -137,6 +147,12 @@ services:
     volumes:
       - db-socket:/var/run/postgresql
       - node-config:/root/node-config/
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8000"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10m
     restart: unless-stopped
     logging:
         driver: "journald"
@@ -158,5 +174,11 @@ services:
     volumes:
       - db-node:/var/lib/postgresql/data
       - db-socket:/var/run/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h /var/run/postgresql -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30m
     restart: unless-stopped
     logging: *default-logging
